@@ -1,36 +1,48 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Muhammad Ali Shibli — Portfolio
 
-## Getting Started
+Dark, motion-led portfolio built with Next.js (App Router), React 19, TypeScript, Tailwind CSS v4,
+GSAP + ScrollTrigger, Framer Motion and React Three Fiber.
 
-First, run the development server:
+## Run
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+npm run dev      # http://localhost:3000
+npm run build && npm start
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Environment
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Copy `.env.example` to `.env.local`:
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Variable | Purpose |
+| --- | --- |
+| `NEXT_PUBLIC_SITE_URL` | Canonical URL for metadata, sitemap and robots (defaults to `https://www.alishibli.site`) |
+| `RESEND_API_KEY` | Resend key used by `app/api/contact/route.ts` |
+| `RESEND_FROM` | Verified sender, e.g. `Portfolio <contact@alishibli.site>` |
+| `CONTACT_TO_EMAIL` | Inbox that receives contact-form submissions |
 
-## Learn More
+## Where content lives
 
-To learn more about Next.js, take a look at the following resources:
+- `data/work.ts` — the eight Showcase Studio concepts (URLs verified against the live gallery).
+- `data/clients.ts` — real client products.
+- `data/site.ts` — contact details, experience, tech stack and services.
+- `public/work/` — screenshots of each concept; `public/projects/` — client screenshots.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Structure
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```
+app/            layout, page, contact API, sitemap, robots, OG image, icon
+components/
+  chrome/       navbar, preloader, cursor, back-to-top, footer
+  hero/         hero, Three.js scene, static fallback
+  work/         Selected Work showcase
+  clients/      Real Products list with cursor preview
+  about/ experience/ stack/ services/ contact/
+  ui/           SplitText, ScrubText, Reveal, Magnetic, Button, SectionHead
+lib/motion.ts   GSAP registration, media-query hooks, page-load gate
+```
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+The 3D scene loads only on desktop with WebGL and no reduced-motion preference; everyone else
+gets a lightweight SVG composition. All GSAP effects are wrapped in
+`prefers-reduced-motion: no-preference` media queries.
