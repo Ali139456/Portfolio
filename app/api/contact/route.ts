@@ -3,6 +3,8 @@ import { Resend } from 'resend';
 
 const resend = process.env.RESEND_API_KEY ? new Resend(process.env.RESEND_API_KEY) : null;
 
+const LIMITS = { name: 120, email: 254, message: 5000 };
+
 function escapeHtml(text: string) {
     return text
         .replace(/&/g, '&amp;')
@@ -11,68 +13,61 @@ function escapeHtml(text: string) {
         .replace(/"/g, '&quot;');
 }
 
+const bad = (error: string, status = 400) => NextResponse.json({ error }, { status });
+
 export async function POST(request: Request) {
+    // Malformed bodies are a client error, not a send failure
+    let body: unknown;
     try {
-        const { name, email, message } = await request.json();
+        body = await request.json();
+    } catch {
+        return bad('Invalid request');
+    }
 
-        // Validation
-        if (!name || !email || !message) {
-            return NextResponse.json(
-                { error: 'All fields are required' },
-                { status: 400 }
-            );
-        }
+    const { name, email, message } = (body ?? {}) as Record<string, unknown>;
+    const n = typeof name === 'string' ? name.trim() : '';
+    const e = typeof email === 'string' ? email.trim() : '';
+    const m = typeof message === 'string' ? message.trim() : '';
 
-        // Email validation
-        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-        if (!emailRegex.test(email)) {
-            return NextResponse.json(
-                { error: 'Invalid email address' },
-                { status: 400 }
-            );
-        }
+    if (!n || !e || !m) return bad('All fields are required');
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e) || e.length > LIMITS.email) return bad('Invalid email address');
+    if (n.length > LIMITS.name) return bad(`Name must be under ${LIMITS.name} characters`);
+    if (m.length > LIMITS.message) return bad(`Message must be under ${LIMITS.message} characters`);
 
-        // Check if Resend is configured
-        if (!resend) {
-            return NextResponse.json(
-                { error: 'Email service not configured. Please add RESEND_API_KEY to .env.local' },
-                { status: 500 }
-            );
-        }
+    if (!resend) {
+        console.error('Contact form: RESEND_API_KEY is not set');
+        return bad('Email service is not configured. Please email me directly.', 503);
+    }
 
-        const from =
-            process.env.RESEND_FROM?.trim() ||
-            'Portfolio Contact <onboarding@resend.dev>';
-        const to = process.env.CONTACT_TO_EMAIL?.trim() || 'alimirza0006@gmail.com';
+    const from = process.env.RESEND_FROM?.trim() || 'Portfolio Contact <onboarding@resend.dev>';
+    const to = process.env.CONTACT_TO_EMAIL?.trim() || 'alimirza0006@gmail.com';
 
-        const safeName = escapeHtml(String(name).trim());
-        const safeEmail = escapeHtml(String(email).trim());
-        const safeMessage = escapeHtml(String(message).trim()).replace(/\n/g, '<br>');
-
-        // Send email using Resend
-        const data = await resend.emails.send({
+    try {
+        // Resend v6 reports API failures in `error` instead of throwing
+        const { data, error } = await resend.emails.send({
             from,
             to,
-            replyTo: email,
-            subject: `Portfolio contact from ${String(name).trim().slice(0, 120)}`,
+            replyTo: e,
+            subject: `Portfolio contact from ${n.slice(0, LIMITS.name)}`,
             html: `
                 <h2>New contact form submission</h2>
-                <p><strong>Name:</strong> ${safeName}</p>
-                <p><strong>Email:</strong> ${safeEmail}</p>
+                <p><strong>Name:</strong> ${escapeHtml(n)}</p>
+                <p><strong>Email:</strong> ${escapeHtml(e)}</p>
                 <p><strong>Message:</strong></p>
-                <p>${safeMessage}</p>
+                <p>${escapeHtml(m).replace(/\n/g, '<br>')}</p>
             `,
+            text: `Name: ${n}\nEmail: ${e}\n\n${m}`,
         });
 
-        return NextResponse.json(
-            { message: 'Email sent successfully', data },
-            { status: 200 }
-        );
-    } catch (error) {
-        console.error('Error sending email:', error);
-        return NextResponse.json(
-            { error: 'Failed to send email' },
-            { status: 500 }
-        );
+        if (error || !data?.id) {
+            console.error('Contact form: Resend rejected the email', error);
+            return bad('Could not send your message right now. Please email me directly.', 502);
+        }
+
+        // Only the message id goes back to the browser
+        return NextResponse.json({ message: 'Email sent successfully', id: data.id }, { status: 200 });
+    } catch (err) {
+        console.error('Contact form: send failed', err);
+        return bad('Could not send your message right now. Please email me directly.', 502);
     }
 }

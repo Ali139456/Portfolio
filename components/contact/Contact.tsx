@@ -125,6 +125,7 @@ export default function Contact() {
                   <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-mute">Your name</span>
                   <input
                     name="name"
+                    maxLength={120}
                     required
                     autoComplete="name"
                     value={form.name}
@@ -137,6 +138,7 @@ export default function Contact() {
                   <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-mute">Email</span>
                   <input
                     name="email"
+                    maxLength={254}
                     type="email"
                     required
                     autoComplete="email"
@@ -151,6 +153,7 @@ export default function Contact() {
                 <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-mute">Project details</span>
                 <textarea
                   name="message"
+                  maxLength={5000}
                   required
                   rows={5}
                   value={form.message}
