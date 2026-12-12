@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import SplitText from "./SplitText";
 import Reveal from "./Reveal";
+import DriftLines from "./DriftLines";
 
 /** Editorial section header: index + label rail, oversized title, optional aside. */
 export default function SectionHead({
@@ -24,10 +25,12 @@ export default function SectionHead({
           <span className="h-px w-10 bg-line-2" />
           <span className="eyebrow">{label}</span>
         </Reveal>
-        <SplitText
-          lines={title}
-          className="display text-[clamp(2.75rem,8.5vw,8.5rem)] text-bone"
-        />
+        <DriftLines>
+          <SplitText
+            lines={title}
+            className="display text-[clamp(2.75rem,8.5vw,8.5rem)] text-bone"
+          />
+        </DriftLines>
       </div>
       {aside ? (
         <Reveal delay={0.2} className="text-base leading-relaxed text-mute lg:col-span-4 lg:pb-3">

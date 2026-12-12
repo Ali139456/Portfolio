@@ -5,7 +5,7 @@ import SectionHead from "@/components/ui/SectionHead";
 import Reveal from "@/components/ui/Reveal";
 import { experience } from "@/data/site";
 import { motion } from "framer-motion";
-import { EASE, gsap, useIsoLayoutEffect } from "@/lib/motion";
+import { EASE, REVEAL_VIEWPORT, gsap, useIsoLayoutEffect } from "@/lib/motion";
 
 export default function Experience() {
   const track = useRef<HTMLDivElement>(null);
@@ -101,8 +101,8 @@ export default function Experience() {
                         key={pt}
                         initial={{ opacity: 0, y: 14 }}
                         whileInView={{ opacity: 1, y: 0 }}
-                        viewport={{ once: true, margin: "0px 0px -8% 0px" }}
-                        transition={{ duration: 0.8, ease: EASE, delay: 0.05 * i }}
+                        viewport={REVEAL_VIEWPORT}
+                        transition={{ duration: 0.5, ease: EASE, delay: 0.04 * i }}
                         className="flex items-baseline gap-4 border-b border-line py-4 text-[15px] text-bone/90"
                       >
                         <span className="font-mono text-[10px] text-mute-2">{String(i + 1).padStart(2, "0")}</span>

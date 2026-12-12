@@ -1,7 +1,7 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { EASE } from "@/lib/motion";
+import { EASE, REVEAL_VIEWPORT } from "@/lib/motion";
 
 type Props = {
   /** One string per visual line. Wrap words in *asterisks* to highlight them in lime. */
@@ -34,7 +34,7 @@ export default function SplitText({
       initial="hidden"
       {...(controlled
         ? { animate: play ? "show" : "hidden" }
-        : { whileInView: "show", viewport: { once: true, margin: "0px 0px -12% 0px" } })}
+        : { whileInView: "show", viewport: REVEAL_VIEWPORT })}
     >
       {lines.map((line, li) => (
         <span key={li} className={`block ${lineClassName}`}>
@@ -54,7 +54,7 @@ export default function SplitText({
                     show: {
                       y: "0%",
                       rotate: 0,
-                      transition: { duration: 1.05, ease: EASE, delay: delay + i * stagger },
+                      transition: { duration: 0.7, ease: EASE, delay: delay + i * stagger },
                     },
                   }}
                 >

@@ -14,6 +14,16 @@ export const useIsoLayoutEffect = typeof window !== "undefined" ? useLayoutEffec
 
 export const EASE = [0.16, 1, 0.3, 1] as const;
 
+/**
+ * Shared in-view trigger for scroll reveals. The positive bottom margin starts
+ * the animation just before an element enters the screen, so a fast flick on
+ * mobile never lands on a blank, not-yet-revealed viewport.
+ */
+export const REVEAL_VIEWPORT = { once: true, margin: "0px 0px 15% 0px" } as const;
+
+/** gsap.matchMedia query for phone-only scroll cinematics. */
+export const MOBILE_MOTION = "(max-width: 767px) and (prefers-reduced-motion: no-preference)";
+
 function subscribeMQ(query: string) {
   return (cb: () => void) => {
     const mq = window.matchMedia(query);
