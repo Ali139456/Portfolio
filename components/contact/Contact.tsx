@@ -6,6 +6,7 @@ import { ArrowUpRight, Check, Github, Linkedin, Loader2, Mail, MessageCircle, Tr
 import SplitText from "@/components/ui/SplitText";
 import Reveal from "@/components/ui/Reveal";
 import Magnetic from "@/components/ui/Magnetic";
+import DriftLines from "@/components/ui/DriftLines";
 import { site } from "@/data/site";
 
 type Status = "idle" | "loading" | "success" | "error";
@@ -65,10 +66,12 @@ export default function Contact() {
           <span className="eyebrow">Contact</span>
         </Reveal>
 
-        <SplitText
-          lines={["Have an idea?", "Let's make it *real.*"]}
-          className="display text-[clamp(3rem,11vw,12rem)] text-bone"
-        />
+        <DriftLines distance={28}>
+          <SplitText
+            lines={["Have an idea?", "Let's make it *real.*"]}
+            className="display text-[clamp(3rem,11vw,12rem)] text-bone"
+          />
+        </DriftLines>
 
         <div className="mt-16 grid gap-16 md:mt-24 lg:grid-cols-12 lg:gap-12">
           {/* Channels */}

@@ -6,7 +6,7 @@ import { motion, useMotionValue, useScroll, useSpring, useTransform } from "fram
 import SplitText from "@/components/ui/SplitText";
 import Button from "@/components/ui/Button";
 import StaticOrb from "./StaticOrb";
-import { EASE, useLoaded, useMediaQuery, useWebGL } from "@/lib/motion";
+import { EASE, MOBILE_MOTION, gsap, useIsoLayoutEffect, useLoaded, useMediaQuery, useWebGL } from "@/lib/motion";
 import { site } from "@/data/site";
 
 const HeroScene = dynamic(() => import("./HeroScene"), { ssr: false });
@@ -38,6 +38,22 @@ export default function Hero() {
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end start"] });
   const contentY = useTransform(scrollYProgress, [0, 1], ["0%", "18%"]);
   const contentOpacity = useTransform(scrollYProgress, [0, 0.75], [1, 0]);
+
+  // phones: cinematic exit. Headline lines split apart sideways and the orb pushes in
+  // and turns as the hero scrolls away (the whole block also lifts and fades, above).
+  useIsoLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const mm = gsap.matchMedia();
+    mm.add(MOBILE_MOTION, () => {
+      const st = { trigger: el, start: "top top", end: "bottom top", scrub: 0.4 };
+      el.querySelectorAll<HTMLElement>("h1 > span").forEach((line, i) => {
+        gsap.to(line, { xPercent: [-16, 14, -10][i] ?? 0, ease: "none", scrollTrigger: st });
+      });
+      gsap.to(el.querySelector("[data-orb]"), { scale: 1.45, rotation: 35, ease: "none", scrollTrigger: st });
+    });
+    return () => mm.revert();
+  }, []);
 
   // floating UI parallax
   const mx = useMotionValue(0);
@@ -82,7 +98,9 @@ export default function Hero() {
           // mount WebGL only after the intro so shader compile doesn't stall the first frames
           loaded ? <HeroScene /> : null
         ) : (
-          <StaticOrb className="h-full w-full opacity-90 lg:mx-auto lg:mt-[10vh] lg:h-[78vh] lg:w-auto" />
+          <div data-orb className="h-full w-full">
+            <StaticOrb className="h-full w-full opacity-90 lg:mx-auto lg:mt-[10vh] lg:h-[78vh] lg:w-auto" />
+          </div>
         )}
       </motion.div>
 

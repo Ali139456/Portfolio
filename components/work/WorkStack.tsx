@@ -1,22 +1,56 @@
 "use client";
 
 import ScrollPreview from "./ScrollPreview";
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import { ArrowUpRight } from "lucide-react";
-import { gsap, useIsoLayoutEffect } from "@/lib/motion";
+import { MOBILE_MOTION, ScrollTrigger, gsap, useIsoLayoutEffect } from "@/lib/motion";
 import type { WorkItem } from "@/data/work";
+
+/** Sticky offset under the nav, and the extra step each stacked card adds. */
+const STACK = {
+  mobile: { top: 80, step: 10 },
+  desktop: { top: 92, step: 16 },
+};
 
 /**
  * Sticky stacking cards: each card pins under the nav and the next one slides over it,
- * while the covered card scales back and dims. Sticky only from md up; plain list on phones.
+ * while the covered card scales back and dims. Works on every screen size; on phones a
+ * card taller than the screen pins lower (its top can sit above the fold) so its bottom
+ * edge is always reachable while it is stuck.
  */
 export default function WorkStack({ items, total }: { items: WorkItem[]; total: number }) {
   const root = useRef<HTMLDivElement>(null);
 
+  // per-card sticky top, recomputed when the viewport or a card changes size
+  useEffect(() => {
+    const el = root.current;
+    if (!el) return;
+    const wraps = Array.from(el.querySelectorAll<HTMLElement>("[data-wrap]"));
+    const place = () => {
+      const mobile = window.innerWidth < 768;
+      const { top, step } = mobile ? STACK.mobile : STACK.desktop;
+      wraps.forEach((wrap, i) => {
+        const card = wrap.querySelector<HTMLElement>("[data-card]");
+        let t = top + i * step;
+        if (mobile && card) t = Math.min(t, window.innerHeight - card.offsetHeight - 12);
+        wrap.style.top = `${Math.round(t)}px`;
+      });
+      ScrollTrigger.refresh();
+    };
+    place();
+    const ro = new ResizeObserver(place);
+    wraps.forEach((w) => ro.observe(w));
+    window.addEventListener("resize", place);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener("resize", place);
+    };
+  }, [items.length]);
+
   useIsoLayoutEffect(() => {
     if (!root.current) return;
     const mm = gsap.matchMedia();
-    mm.add("(min-width: 768px) and (prefers-reduced-motion: no-preference)", () => {
+    mm.add("(prefers-reduced-motion: no-preference)", () => {
       const wraps = gsap.utils.toArray<HTMLElement>("[data-wrap]", root.current);
       wraps.forEach((wrap, i) => {
         const next = wraps[i + 1];
@@ -29,6 +63,18 @@ export default function WorkStack({ items, total }: { items: WorkItem[]; total: 
         gsap.to(dim, { opacity: 0.6, ease: "none", scrollTrigger: st });
       });
     });
+    // phones: the preview frame opens like a shutter and the screenshot settles from a zoom
+    mm.add(MOBILE_MOTION, () => {
+      gsap.utils.toArray<HTMLElement>("[data-frame]", root.current).forEach((frame) => {
+        const st = { trigger: frame, start: "top bottom", end: "top 55%", scrub: 0.4 };
+        gsap.fromTo(
+          frame,
+          { clipPath: "inset(14% 8% 14% 8% round 14px)" },
+          { clipPath: "inset(0% 0% 0% 0% round 14px)", ease: "none", scrollTrigger: st },
+        );
+        gsap.fromTo(frame.querySelector("[data-zoom]"), { scale: 1.25 }, { scale: 1, ease: "none", scrollTrigger: st });
+      });
+    });
     return () => mm.revert();
   }, [items.length]);
 
@@ -38,7 +84,7 @@ export default function WorkStack({ items, total }: { items: WorkItem[]; total: 
         <div
           key={p.number}
           data-wrap
-          className={`md:sticky ${i < items.length - 1 ? "pb-6 md:pb-[10vh]" : ""}`}
+          className={`sticky ${i < items.length - 1 ? "pb-[8vh] md:pb-[10vh]" : ""}`}
           style={{ top: `calc(92px + ${i * 16}px)` }}
         >
           <a
@@ -96,7 +142,10 @@ export default function WorkStack({ items, total }: { items: WorkItem[]; total: 
               </div>
 
               {/* preview in a browser frame */}
-              <div className="flex min-h-0 flex-col overflow-hidden rounded-[14px] border border-line-2 bg-ink md:col-span-7">
+              <div
+                data-frame
+                className="flex min-h-0 flex-col overflow-hidden rounded-[14px] border border-line-2 bg-ink md:col-span-7"
+              >
                 <div className="flex shrink-0 items-center gap-3 border-b border-line px-4 py-2.5">
                   <span className="flex gap-1.5" aria-hidden>
                     <span className="size-2 rounded-full bg-line-2" />
@@ -108,7 +157,9 @@ export default function WorkStack({ items, total }: { items: WorkItem[]; total: 
                   </span>
                 </div>
                 <div className="relative aspect-[16/10] overflow-hidden md:aspect-auto md:flex-1">
-                  <ScrollPreview src={p.preview} poster={p.image} alt={`${p.name} ${p.category} — full page preview`} />
+                  <div data-zoom className="absolute inset-0 origin-top">
+                    <ScrollPreview src={p.preview} poster={p.image} alt={`${p.name} ${p.category} — full page preview`} />
+                  </div>
                 </div>
               </div>
             </div>

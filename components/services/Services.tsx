@@ -27,6 +27,7 @@ export default function Services() {
                 />
                 <span
                   aria-hidden
+                  data-m-parallax="35"
                   className="pointer-events-none absolute -bottom-10 -right-4 font-display text-[11rem] font-medium leading-none tracking-[-0.06em] text-graphite-2 transition-all duration-700 ease-[var(--ease-expo)] group-hover:-translate-y-3 group-hover:text-lime/10"
                 >
                   {String(i + 1).padStart(2, "0")}
